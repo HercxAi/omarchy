@@ -2523,6 +2523,12 @@ lm_reply = execute_desktop_tool("open_panel", {"panel": "local-models"}, spawn=p
 assert panel_spawns == [["omarchy-shell", "shell", "summon", "omarchy.agents"]], panel_spawns
 assert lm_reply == "Opening local models.", lm_reply
 
+from omarchy_voice.brain import active_local_models, discover_router_model
+served = {"ext-vllm-chat": {"kind": "text", "unit": "active", "external": True, "endpoint": "http://127.0.0.1:11429/ext-vllm-chat/v1"}}
+assert not list(active_local_models({"models": served})), "a model added for agents from another server never hears the user"
+with patch("omarchy_voice.brain._load_json", return_value={"models": {"ext-vllm-voice-router": {**served["ext-vllm-chat"], "kind": "voice-router"}}}), \
+     patch("omarchy_voice.brain._is_router_recipe", return_value=True):
+  assert not (discover_router_model() or ("",))[0].startswith("http://127.0.0.1:11429"), "nor does one whose name says it routes voice"
 # Computer requests go to a running local model first, and what it reads off the screen stays with it.
 computer_status = {"models": {"glimmer": {"unit": "active", "endpoint": "http://127.0.0.1:11435/v1"}}}
 histories = {}
